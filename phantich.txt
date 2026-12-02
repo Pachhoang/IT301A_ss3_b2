@@ -1,0 +1,98 @@
+Phân tích và thiết kế: TGDĐ Sales Board CLI
+
+Quy ước: n là số nhân viên. Mỗi nhân viên là [mã, họ tên, doanh số].
+
+1. Input/Output
+
+Bốn bẫy: (1) doanh số bằng nhau, (2) mã không có hoặc số sai, (3) bảng rỗng, (4) menu sai.
+
+Chức năng 1: Xem bảng (view_menu, ranking)
+Input: staff, rồi lựa chọn 1 hoặc 2. Output: các dòng có số thứ tự (ranking trả về list mới).
+Trường hợp	Kết quả
+1	đúng thứ tự trong bảng
+2	doanh số giảm dần: NV03, NV01, NV02, NV04, NV05
+Bẫy 1	NV02 và NV04 cùng 95: NV02 đứng trước, đúng thứ tự trong bảng
+Bẫy 3	Chưa có nhân viên nào. (báo ngay, không hỏi menu phụ)
+Bẫy 4	menu phụ sai: Lựa chọn không hợp lệ.
+Chức năng 2: Cập nhật (update_menu, find_staff, add_sales, remove_staff)
+Input: menu phụ 1 (mã, doanh số đơn mới) hoặc 2 (mã). Mã không phân biệt hoa thường, bỏ khoảng trắng hai đầu.
+Trường hợp	Kết quả
+Cộng thường	`Đã cập nhật: NV05
+Xóa thường	Đã xóa NV03 - Lê Phong. Còn 4 nhân viên.; các người còn lại giữ thứ tự
+Bẫy 2, mã không có	Lỗi: Không có nhân viên NV09 (mã in chữ hoa)
+Bẫy 2, số sai (0, -5, 2.5, x)	Lỗi: Doanh số phải là số nguyên dương, bảng giữ nguyên
+Bẫy 4	menu phụ sai: Lựa chọn không hợp lệ.
+Chức năng 3: Cao nhất và thấp nhất (best_and_worst)
+Input: staff. Output: bộ (người cao nhất, người thấp nhất); menu in hai dòng Cao nhất: ..., Thấp nhất: ....
+Trường hợp	Kết quả
+Thường	NV03 (150) và NV05 (60)
+Bẫy 1	bằng nhau lấy người đứng trước
+Bẫy 3	hàm trả (None, None); menu in Chưa có nhân viên nào.
+Chức năng 4: Thống kê (stats_menu, count_kpi, average_sales)
+Trường hợp	Kết quả
+Đếm KPI, ngưỡng 100	Đạt KPI 100 triệu: 2/5 nhân viên. Doanh số bằng ngưỡng cũng đạt (>=)
+Trung bình	Doanh số trung bình: 104,0 triệu. (một chữ số thập phân, dấu phẩy)
+Bẫy 2, ngưỡng sai	Lỗi: Ngưỡng KPI phải là số nguyên dương
+Bẫy 3	Chưa có nhân viên nào.; average_sales([]) trả None nên không chia cho 0
+Bẫy 4	menu phụ sai: Lựa chọn không hợp lệ.
+Chức năng 5 và menu chính
+
+5 in Đã chốt bảng doanh số. Tạm biệt! và thoát. Lựa chọn khác 1 đến 5 in Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5. rồi hỏi lại.
+
+2. Luồng chương trình
+main():
+    staff ← make_staff()
+    LẶP:
+        in menu chính; choice ← đọc
+        "5": in lời chào; DỪNG
+        "1", "2", "3", "4": gọi chức năng tương ứng với staff
+        khác: in "Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5."
+
+view_menu, stats_menu:
+    NẾU staff rỗng: in "Chưa có nhân viên nào."; về menu chính
+    in menu phụ; đọc lựa chọn; thực hiện hoặc in "Lựa chọn không hợp lệ."
+
+update_menu:
+    in menu phụ; đọc lựa chọn
+    "1": hỏi mã, doanh số → add_sales → in nhân viên đã cập nhật
+    "2": hỏi mã → remove_staff → in "Đã xóa ..."
+    BẮT ValueError → in "Lỗi: <thông báo>"
+
+Hàm nghiệp vụ trong doanh_so.py không gọi input() hay print(); chúng báo lỗi bằng ValueError. Chỉ main.py đọc, in và bắt lỗi nên không thao tác nào làm chương trình dừng.
+
+3. Xếp hạng: sort() và sorted()
+	staff.sort(...)	sorted(staff, ...)
+Thứ tự bảng gốc	bị đổi (sắp xếp tại chỗ)	giữ nguyên
+Giá trị trả về	None	list mới
+Bộ nhớ phụ	O(1) (không tính bộ nhớ nội bộ của thuật toán)	O(n) cho list mới
+Bằng nhau	ổn định, giữ thứ tự hiện tại	ổn định
+
+Bài làm chọn sorted(staff, key=..., reverse=True). Bảng gốc dùng để chấm công nên thứ tự không được đổi, mà sort() sẽ làm bảng bị xếp lại và chức năng "Xem theo thứ tự trong bảng" sai. Cái giá là O(n) bộ nhớ phụ cho list xếp hạng, và đây là nhu cầu thật: màn hình cần một list thứ hai theo thứ tự khác. List mới chỉ chứa n tham chiếu, không nhân đôi các nhân viên.
+
+Về thứ tự khi bằng nhau: sắp xếp của Python ổn định, và reverse=True vẫn giữ thứ tự ban đầu của các phần tử bằng nhau (khác với việc xếp tăng dần rồi đảo ngược list). Vì vậy NV02 vẫn đứng trước NV04. Tôi đã đối chiếu ranking với sorted(key=-doanh số) trên 3.000 bảng ngẫu nhiên nhiều giá trị trùng nhau, và bảng gốc không đổi.
+
+4. Cao nhất và thấp nhất trong một lượt
+best ← worst ← staff[0]
+VỚI mỗi member trong staff:
+    NẾU member.doanh_số > best.doanh_số:  best ← member
+    NẾU member.doanh_số < worst.doanh_số: worst ← member
+Chỉ so sánh chặt (> và <), nên khi bằng nhau vẫn giữ người đứng trước.
+Thời gian O(n): một vòng lặp, mỗi người so hai lần. Bộ nhớ phụ O(1): hai biến tham chiếu.
+Hàm trả về chính các nhân viên trong bảng (không sao chép).
+	Một lượt duyệt	Sắp xếp rồi lấy đầu, cuối
+Thời gian	O(n)	O(n log n)
+Bộ nhớ phụ	O(1)	O(n) nếu dùng sorted; nếu dùng sort() thì đổi thứ tự bảng
+Với hàng trăm nghìn nhân viên	một vòng duyệt	tốn thêm một bước sắp xếp và một list lớn
+Khi bằng nhau	tự giữ người đứng trước	phải dựa vào tính ổn định, và người thấp nhất ở cuối sẽ là người đứng sau
+
+Đo thực tế: kiểm tra có sẵn chạy 200.000 nhân viên và yêu cầu xong trong 2 giây; bài làm đạt.
+
+5. Big-O
+Chức năng	Thời gian	Bộ nhớ phụ
+1. Xem theo thứ tự bảng	O(n)	O(1)
+1. Xem xếp hạng	O(n log n)	O(n)
+2. Cập nhật (tìm mã, cộng hoặc xóa)	O(n)	O(1)
+3. Cao nhất và thấp nhất	O(n)	O(1)
+4. Đếm KPI, trung bình	O(n)	O(1)
+
+Xóa nhân viên bằng del tốn O(n) vì các phần tử phía sau phải dịch lên. Tìm theo mã là duyệt tuần tự.
